@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>长方体/正方体 表面积可视化工具 | 立体几何实验室</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Segoe UI', '微软雅黑', '楷体', 'PingFang SC', Roboto, sans-serif;
+        }
+        .app-container {
+            display: flex;
+            width: 100vw;
+            height: 100vh;
+            flex-direction: row;
+        }
+        #canvas-container {
+            flex: 3;
+            position: relative;
+            background: #f5f7f2;
+            box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.05);
+        }
+        .control-panel {
+            flex: 1.2;
+            background: rgba(255, 255, 250, 0.96);
+            backdrop-filter: blur(8px);
+            border-left: 1px solid #d9e0c5;
+            padding: 1rem 1.2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            overflow-y: auto;
+            font-size: 0.85rem;
+            color: #2c4b2a;
+            box-shadow: -4px 0 12px rgba(0, 0, 0, 0.05);
+            z-index: 10;
+        }
+        h2 {
+            font-size: 1.2rem;
+            color: #b45f06;
+            border-left: 4px solid #e6a017;
+            padding-left: 0.6rem;
+            margin: 0 0 0.2rem 0;
+        }
+        h3 {
+            font-size: 1rem;
+            margin: 0.5rem 0 0.2rem;
+            color: #2c5e2a;
+        }
+        .input-row {
+            display: flex;
+            flex-wrap: nowrap;
+            gap: 0.6rem;
+            margin: 0.5rem 0;
+            justify-content: space-between;
+        }
+        .input-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: #fef7e8;
+            padding: 0.3rem 0.6rem;
+            border-radius: 2rem;
+            flex: 1;
+            min-width: 0;
+        }
+        .input-group label {
+            font-weight: bold;
+            width: 32px;
+            font-size: 0.8rem;
+        }
+        .input-group input {
+            width: 100%;
+            min-width: 0;
+            padding: 0.3rem 0.4rem;
+            border-radius: 1.5rem;
+            border: 1px solid #e0c8a8;
+            text-align: center;
+            background: white;
+            font-size: 0.75rem;
+        }
+        button {
+            background: #e6a017;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 2rem;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.7rem;
+            color: white;
+            transition: all 0.2s;
+            margin-top: 0;
+        }
+        button:hover {
+            background: #d48f0a;
+            transform: translateY(-1px);
+        }
+        .toggle-group {
+            display: flex;
+            gap: 0.6rem;
+            margin: 0.5rem 0;
+            flex-wrap: wrap;
+        }
+        .toggle-btn {
+            background: #cbdbb4;
+            color: #2b4a1e;
+        }
+        .toggle-btn.active {
+            background: #e6a017;
+            color: white;
+        }
+        .surface-area-badge {
+            background: #2d5e2c;
+            color: #ffefb9;
+            padding: 6px 12px;
+            border-radius: 2rem;
+            font-weight: bold;
+            text-align: center;
+            font-size: 1rem;
+        }
+        .formula-step {
+            background: #f2f5ea;
+            border-radius: 1rem;
+            padding: 0.6rem;
+            font-family: monospace;
+            font-size: 0.7rem;
+            border-left: 3px solid #e6a017;
+            margin: 0.3rem 0;
+        }
+
+        /* ========== 知识卡片折叠样式（优化按钮） ========== */
+        .knowledge-card {
+            background: #fcf9ef;
+            border-radius: 1rem;
+            padding: 0.6rem;
+            margin-top: 0.4rem;
+            border: 1px solid #e9e0b5;
+        }
+        .knowledge-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            cursor: pointer;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .knowledge-card-header h3 {
+            margin: 0;
+            flex: 1;
+            pointer-events: none;
+        }
+        /* 新型按钮：胶囊形，包含文字和箭头 */
+        .collapse-toggle-btn {
+            flex-shrink: 0;
+            background: linear-gradient(145deg, #f5b042, #e6991a);
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.4rem 1rem;
+            border-radius: 2rem;
+            font-size: 0.8rem;
+            font-weight: bold;
+            color: white;
+            line-height: 1;
+            box-shadow: 0 4px 10px rgba(230, 150, 20, 0.5), 0 0 0 2px rgba(255, 215, 120, 0.6);
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+        .collapse-toggle-btn:hover {
+            background: linear-gradient(145deg, #f9c55a, #e68a1f);
+            transform: scale(1.05);
+            box-shadow: 0 6px 16px rgba(200, 120, 0, 0.6), 0 0 0 3px rgba(255, 235, 150, 0.8);
+        }
+        .collapse-toggle-btn:active {
+            transform: scale(0.95);
+            transition: transform 0.1s;
+        }
+        .collapse-toggle-btn .arrow-icon {
+            display: inline-block;
+            transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            font-size: 1rem;
+            line-height: 1;
+            filter: drop-shadow(0 1px 2px rgba(0,0,0,0.2));
+        }
+        /* 当折叠时，箭头向下；展开时，箭头向上（通过旋转实现） */
+        .collapse-toggle-btn.collapsed .arrow-icon {
+            transform: rotate(0deg);
+        }
+        /* 展开状态时按钮不包含collapsed类，箭头应该朝上 */
+        .collapse-toggle-btn:not(.collapsed) .arrow-icon {
+            transform: rotate(180deg);
+        }
+
+        .knowledge-collapsible {
+            overflow: hidden;
+            transition: max-height 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+                opacity 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+                margin-top 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+            max-height: 300px;
+            opacity: 1;
+            margin-top: 0.5rem;
+        }
+        .knowledge-collapsible.collapsed {
+            max-height: 0;
+            opacity: 0;
+            margin-top: 0;
+        }
+        .knowledge-collapsible-inner {
+            padding: 0.3rem 0;
+        }
+        .knowledge-collapsible p {
+            margin: 0.3rem 0;
+        }
+        /* 移除原有独立提示文字，样式保留以防万一 */
+        .collapse-hint {
+            display: none;
+        }
+        .formula-annotation {
+            font-size: 0.7rem;
+            color: #666;
+            margin-left: 0.5rem;
+            display: inline-block;
+        }
+        /* ========== 折叠样式结束 ========== */
+
+        .tag-control {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 0.3rem;
+        }
+        hr {
+            margin: 0.5rem 0;
+            border-color: #e2dcc0;
+        }
+        @media (max-width: 800px) {
+            .app-container {
+                flex-direction: column;
+            }
+            .control-panel {
+                height: 40%;
+                overflow-y: auto;
+            }
+            #canvas-container {
+                height: 60%;
+            }
+            .input-group label {
+                width: 28px;
+                font-size: 0.7rem;
+            }
+            .input-group input {
+                font-size: 0.7rem;
+            }
+            .collapse-toggle-btn {
+                padding: 0.35rem 0.9rem;
+                font-size: 0.75rem;
+            }
+        }
+        @media (max-width: 600px) {
+            .input-row {
+                gap: 0.3rem;
+            }
+            .input-group {
+                padding: 0.2rem 0.4rem;
+            }
+            button {
+                padding: 4px 8px;
+                font-size: 0.65rem;
+            }
+            .collapse-toggle-btn {
+                padding: 0.3rem 0.8rem;
+                font-size: 0.7rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div id="canvas-container"></div>
+        <div class="control-panel">
+            <div>
+                <h2>📐 长方体/正方体 表面积可视化工具</h2>
+                <p style="font-size:0.7rem;">鼠标拖拽旋转视角 | 实时计算 | 展开图可观察6个面</p>
+            </div>
+            <div class="input-row">
+                <div class="input-group"><label>长 a</label><input type="number" id="length" value="6" step="0.5" min="1" max="12"></div>
+                <div class="input-group"><label>宽 b</label><input type="number" id="width" value="5" step="0.5" min="1" max="12"></div>
+                <div class="input-group"><label>高 h</label><input type="number" id="height" value="4" step="0.5" min="1" max="12"></div>
+            </div>
+            <div class="toggle-group">
+                <button id="toggleModeBtn" class="toggle-btn">🔲 展开图模式</button>
+                <button id="cubeBtn" style="background:#6f9e6f;">🔲 设为正方体</button>
+                <button id="resetBtn">🔄 重置初始状态</button>
+            </div>
+            <div class="surface-area-badge" id="areaValue">表面积: 0.00 cm²</div>
+            <div>
+                <h3>📊 动态计算过程</h3>
+                <div id="formulaSteps" class="formula-step">📌 调整尺寸后自动更新</div>
+            </div>
+
+            <!-- ========== 知识卡片（优化后按钮） ========== -->
+            <div class="knowledge-card" id="knowledgeCard">
+                <div class="knowledge-card-header" id="knowledgeCardHeader" title="点击展开公式总结">
+                    <h3>📖 表面积公式总结</h3>
+                    <button class="collapse-toggle-btn collapsed" id="collapseToggleBtn" aria-label="展开公式总结">
+                        <span class="arrow-icon">▼</span> 点击展开
+                    </button>
+                </div>
+                <div class="knowledge-collapsible collapsed" id="knowledgeCollapsible">
+                    <div class="knowledge-collapsible-inner">
+                        <p>📐 长方体或正方体6个面的面积之和，叫做它的表面积。</p>
+                        <p><strong>长方体：</strong><br>
+                        S = (长×宽 + 长×高 + 宽×高) × 2<br>
+                        S = 2(ab + ah + bh)<br>
+                        <span class="formula-annotation">(a:长, b:宽, h:高, S:表面积)</span></p>
+                        <p><strong>正方体：</strong><br>
+                        S = 棱长 × 棱长 × 6<br>
+                        S = 6a²<br>
+                        <span class="formula-annotation">(a:棱长, S:表面积)</span></p>
+                        <p>💡 相对面面积相等，正方体所有面相同</p>
+                    </div>
+                </div>
+            </div>
+            <!-- ========== 知识卡片结束 ========== -->
+
+            <div class="tag-control">
+                <span>🔖 面标签说明：</span>
+                <span style="font-size:0.7rem;">上面(蓝) | 下面(蓝) | 前面(绿) | 后面(绿) | 右面(橙) | 左面(橙)</span>
+            </div>
+        </div>
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+        // --- 初始化场景、相机、渲染器 ---
+        const container = document.getElementById('canvas-container');
+        const width = container.clientWidth;
+        const height = container.clientHeight;
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xfaf8f0);
+        scene.fog = new THREE.FogExp2(0xfaf8f0, 0.005);
+
+        const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
+        camera.position.set(7, 5, 9);
+        camera.lookAt(0, 0, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(width, height);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        container.appendChild(renderer.domElement);
+
+        const labelRenderer = new CSS2DRenderer();
+        labelRenderer.setSize(width, height);
+        labelRenderer.domElement.style.position = 'absolute';
+        labelRenderer.domElement.style.top = '0px';
+        labelRenderer.domElement.style.left = '0px';
+        labelRenderer.domElement.style.pointerEvents = 'none';
+        container.appendChild(labelRenderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.rotateSpeed = 1.2;
+        controls.zoomSpeed = 1.2;
+        controls.panSpeed = 0.8;
+        controls.enableZoom = true;
+
+        // --- 辅助元素 ---
+        const gridHelper = new THREE.GridHelper(16, 20, 0xcdc9a8, 0xe0dbc0);
+        gridHelper.position.y = -2.6;
+        gridHelper.material.transparent = true;
+        gridHelper.material.opacity = 0.25;
+        gridHelper.receiveShadow = true;
+        scene.add(gridHelper);
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xfff5e0, 1.2);
+        dirLight.position.set(8, 12, 6);
+        dirLight.castShadow = true;
+        dirLight.receiveShadow = true;
+        dirLight.shadow.mapSize.width = 1024;
+        dirLight.shadow.mapSize.height = 1024;
+        dirLight.shadow.camera.near = 0.5;
+        dirLight.shadow.camera.far = 50;
+        dirLight.shadow.camera.left = -12;
+        dirLight.shadow.camera.right = 12;
+        dirLight.shadow.camera.top = 12;
+        dirLight.shadow.camera.bottom = -8;
+        dirLight.shadow.bias = -0.0005;
+        dirLight.shadow.normalBias = 0.02;
+        scene.add(dirLight);
+
+        const fillLight = new THREE.DirectionalLight(0xe0d8b0, 0.6);
+        fillLight.position.set(-4, 2, 6);
+        fillLight.castShadow = false;
+        scene.add(fillLight);
+        
+        const backLight = new THREE.DirectionalLight(0xbaccaa, 0.5);
+        backLight.position.set(0, 2, -6);
+        backLight.castShadow = false;
+        scene.add(backLight);
+
+        const ringGeo = new THREE.RingGeometry(1.5, 2.2, 32);
+        const ringMat = new THREE.MeshStandardMaterial({ color: 0xddb88c, side: THREE.DoubleSide, transparent: true, opacity: 0.2, depthWrite: false });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = -2.5;
+        ring.receiveShadow = false;
+        scene.add(ring);
+
+        const starGeometry = new THREE.BufferGeometry();
+        const starCount = 400;
+        const starPositions = new Float32Array(starCount * 3);
+        for (let i = 0; i < starCount; i++) {
+            starPositions[i * 3] = (Math.random() - 0.5) * 200;
+            starPositions[i * 3 + 1] = (Math.random() - 0.5) * 100;
+            starPositions[i * 3 + 2] = (Math.random() - 0.5) * 100 - 50;
+        }
+        starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+        const starMaterial = new THREE.PointsMaterial({ color: 0xd4c9a3, size: 0.08, transparent: true, opacity: 0.25, depthWrite: false });
+        const stars = new THREE.Points(starGeometry, starMaterial);
+        scene.add(stars);
+
+        function animateStarsLoop() {
+            stars.rotation.y += 0.0002;
+            stars.rotation.x += 0.0001;
+            requestAnimationFrame(animateStarsLoop);
+        }
+        animateStarsLoop();
+
+        // --- DOM 元素绑定 ---
+        const lengthInput = document.getElementById('length');
+        const widthInput = document.getElementById('width');
+        const heightInput = document.getElementById('height');
+        const areaSpan = document.getElementById('areaValue');
+        const toggleModeBtn = document.getElementById('toggleModeBtn');
+        const cubeBtn = document.getElementById('cubeBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const formulaStepsDiv = document.getElementById('formulaSteps');
+
+        // ========== 知识卡片折叠逻辑（使用新按钮） ==========
+        const knowledgeCardHeader = document.getElementById('knowledgeCardHeader');
+        const collapseToggleBtn = document.getElementById('collapseToggleBtn');
+        const knowledgeCollapsible = document.getElementById('knowledgeCollapsible');
+        let isKnowledgeCollapsed = true;
+
+        function setCollapsedState(collapsed) {
+            isKnowledgeCollapsed = collapsed;
+            if (collapsed) {
+                knowledgeCollapsible.classList.add('collapsed');
+                collapseToggleBtn.classList.add('collapsed');
+                collapseToggleBtn.innerHTML = '<span class="arrow-icon">▼</span> 点击展开';
+                collapseToggleBtn.setAttribute('aria-label', '展开公式总结');
+                knowledgeCardHeader.setAttribute('title', '点击展开公式总结');
+            } else {
+                knowledgeCollapsible.classList.remove('collapsed');
+                collapseToggleBtn.classList.remove('collapsed');
+                collapseToggleBtn.innerHTML = '<span class="arrow-icon">▼</span> 点击收起';
+                collapseToggleBtn.setAttribute('aria-label', '折叠公式总结');
+                knowledgeCardHeader.setAttribute('title', '点击标题或按钮可折叠/展开');
+            }
+        }
+
+        function toggleKnowledgeCollapse() {
+            setCollapsedState(!isKnowledgeCollapsed);
+        }
+
+        collapseToggleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleKnowledgeCollapse();
+        });
+
+        knowledgeCardHeader.addEventListener('click', (e) => {
+            if (e.target === collapseToggleBtn || collapseToggleBtn.contains(e.target)) {
+                return;
+            }
+            toggleKnowledgeCollapse();
+        });
+
+        collapseToggleBtn.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggleKnowledgeCollapse();
+            }
+        });
+        // ========== 折叠逻辑结束 ==========
+
+        let currentMode = 'solid';
+        let mainGroup = null;
+        let ghostBox = null;
+
+        const panelGroups = {
+            front: null,
+            back: null,
+            top: null,
+            bottom: null,
+            right: null,
+            left: null
+        };
+
+        let allLabels = [];
+        let animationData = null;
+
+        function finishAnimation() {
+            if (!animationData) return;
+            const data = animationData;
+            data.panels.forEach(p => {
+                p.group.position.copy(p.endPos);
+                p.group.quaternion.copy(p.endQuat);
+            });
+            if (ghostBox && data.ghostEndOpacity !== undefined) {
+                ghostBox.material.opacity = data.ghostEndOpacity;
+                ghostBox.visible = data.ghostEndOpacity > 0.01;
+            }
+            animationData = null;
+            if (data.onComplete) data.onComplete();
+        }
+
+        function startAnimation(panelsData, duration, ghostStartOpacity, ghostEndOpacity, onComplete) {
+            if (animationData) {
+                finishAnimation();
+            }
+            const data = {
+                startTime: performance.now(),
+                duration: duration,
+                panels: panelsData.map(p => ({
+                    group: p.group,
+                    startPos: p.group.position.clone(),
+                    endPos: p.endPos.clone(),
+                    startQuat: p.group.quaternion.clone(),
+                    endQuat: p.endQuat.clone()
+                })),
+                ghostStartOpacity: ghostStartOpacity,
+                ghostEndOpacity: ghostEndOpacity,
+                onComplete: onComplete
+            };
+            animationData = data;
+        }
+
+        function easeInOutCubic(t) {
+            return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        }
+
+        function updateFormulaSteps(l, w, h) {
+            const ab = l * w;
+            const ah = l * h;
+            const bh = w * h;
+            const sum = ab + ah + bh;
+            const area = 2 * sum;
+            let html = `🔹 长×宽 = ${l.toFixed(2)} × ${w.toFixed(2)} = ${ab.toFixed(2)} cm²<br>`;
+            html += `🔹 长×高 = ${l.toFixed(2)} × ${h.toFixed(2)} = ${ah.toFixed(2)} cm²<br>`;
+            html += `🔹 宽×高 = ${w.toFixed(2)} × ${h.toFixed(2)} = ${bh.toFixed(2)} cm²<br>`;
+            html += `📌 三部分之和 = ${ab.toFixed(2)} + ${ah.toFixed(2)} + ${bh.toFixed(2)} = ${sum.toFixed(2)} cm²<br>`;
+            html += `✨ 表面积 S = (长×宽 + 长×高 + 宽×高) × 2 = ${sum.toFixed(2)} × 2 = <strong>${area.toFixed(2)} cm²</strong>`;
+            formulaStepsDiv.innerHTML = html;
+            areaSpan.innerText = `表面积: ${area.toFixed(2)} cm²`;
+            return area;
+        }
+
+        function getDimensions() {
+            let l = parseFloat(lengthInput.value);
+            let w = parseFloat(widthInput.value);
+            let h = parseFloat(heightInput.value);
+            if (isNaN(l) || isNaN(w) || isNaN(h)) return null;
+            l = Math.min(12, Math.max(1, l));
+            w = Math.min(12, Math.max(1, w));
+            h = Math.min(12, Math.max(1, h));
+            lengthInput.value = l;
+            widthInput.value = w;
+            heightInput.value = h;
+            return { l, w, h };
+        }
+
+        function clearAllLabels() {
+            allLabels.forEach(label => {
+                if (label && label.element && label.element.parentNode) {
+                    label.element.parentNode.removeChild(label.element);
+                }
+            });
+            allLabels = [];
+            while (labelRenderer.domElement.firstChild) {
+                labelRenderer.domElement.removeChild(labelRenderer.domElement.firstChild);
+            }
+        }
+
+        function clearModel() {
+            if (animationData) {
+                finishAnimation();
+            }
+            clearAllLabels();
+            if (mainGroup) {
+                mainGroup.traverse((obj) => {
+                    if (obj.isMesh) {
+                        if (obj.geometry) obj.geometry.dispose();
+                        if (obj.material) {
+                            if (Array.isArray(obj.material)) {
+                                obj.material.forEach(m => m.dispose());
+                            } else {
+                                obj.material.dispose();
+                            }
+                        }
+                    }
+                    if (obj.isLineSegments) {
+                        if (obj.geometry) obj.geometry.dispose();
+                        if (obj.material) obj.material.dispose();
+                    }
+                });
+                scene.remove(mainGroup);
+                mainGroup = null;
+            }
+            if (ghostBox) {
+                if (ghostBox.geometry) ghostBox.geometry.dispose();
+                if (ghostBox.material) ghostBox.material.dispose();
+                scene.remove(ghostBox);
+                ghostBox = null;
+            }
+            Object.keys(panelGroups).forEach(k => { panelGroups[k] = null; });
+            allLabels = [];
+        }
+
+        function createPanelGroup(faceWidth, faceHeight, thickness, colorHex, labelText, bgColor, labelOffsetZ) {
+            const group = new THREE.Group();
+            const geo = new THREE.BoxGeometry(faceWidth, faceHeight, thickness);
+            const mat = new THREE.MeshStandardMaterial({
+                color: colorHex,
+                transparent: true,
+                opacity: 0.75,
+                side: THREE.DoubleSide,
+                roughness: 0.45,
+                metalness: 0.1
+            });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            group.add(mesh);
+
+            const edgesGeo = new THREE.EdgesGeometry(geo);
+            const edgeMat = new THREE.LineBasicMaterial({ color: 0xb8782a });
+            const wireframe = new THREE.LineSegments(edgesGeo, edgeMat);
+            group.add(wireframe);
+
+            const div = document.createElement('div');
+            div.textContent = labelText;
+            div.style.backgroundColor = bgColor;
+            div.style.color = '#ffffff';
+            div.style.fontSize = '13px';
+            div.style.fontWeight = 'bold';
+            div.style.padding = '4px 10px';
+            div.style.borderRadius = '22px';
+            div.style.border = '1px solid #ffd966';
+            div.style.backdropFilter = 'blur(4px)';
+            div.style.fontFamily = '楷体, "KaiTi", "Segoe UI"';
+            div.style.whiteSpace = 'nowrap';
+            div.style.textAlign = 'center';
+            div.style.pointerEvents = 'none';
+            const label = new CSS2DObject(div);
+            label.position.set(0, 0, labelOffsetZ);
+            group.add(label);
+            allLabels.push(label);
+
+            group.userData = { mesh, geo, mat, wireframe, edgesGeo, edgeMat, label, faceWidth, faceHeight, thickness, colorHex, bgColor, labelOffsetZ };
+            return group;
+        }
+
+        function buildAllPanels(l, w, h) {
+            const thickness = 0.08;
+            const labelOffset = thickness / 2 + 0.12;
+
+            Object.keys(panelGroups).forEach(k => {
+                if (panelGroups[k] && mainGroup) {
+                    mainGroup.remove(panelGroups[k]);
+                    panelGroups[k].traverse(obj => {
+                        if (obj.isMesh) {
+                            if (obj.geometry && obj.geometry !== panelGroups[k].userData?.geo) obj.geometry.dispose();
+                            if (obj.material) {
+                                if (Array.isArray(obj.material)) {
+                                    obj.material.forEach(m => m.dispose());
+                                } else {
+                                    obj.material.dispose();
+                                }
+                            }
+                        }
+                        if (obj.isLineSegments) {
+                            if (obj.geometry) obj.geometry.dispose();
+                            if (obj.material) obj.material.dispose();
+                        }
+                    });
+                    panelGroups[k] = null;
+                }
+            });
+
+            panelGroups.front = createPanelGroup(l, h, thickness, 0x88cc88, `前面\n${l.toFixed(1)}×${h.toFixed(1)} cm²`, 'rgba(60,160,80,0.9)', labelOffset);
+            panelGroups.back = createPanelGroup(l, h, thickness, 0x88cc88, `后面\n${l.toFixed(1)}×${h.toFixed(1)} cm²`, 'rgba(60,160,80,0.9)', labelOffset);
+            panelGroups.top = createPanelGroup(l, w, thickness, 0x6699cc, `上面\n${l.toFixed(1)}×${w.toFixed(1)} cm²`, 'rgba(70,130,200,0.9)', labelOffset);
+            panelGroups.bottom = createPanelGroup(l, w, thickness, 0x6699cc, `下面\n${l.toFixed(1)}×${w.toFixed(1)} cm²`, 'rgba(70,130,200,0.9)', labelOffset);
+            panelGroups.right = createPanelGroup(w, h, thickness, 0xdd9955, `右面\n${w.toFixed(1)}×${h.toFixed(1)} cm²`, 'rgba(230,130,50,0.9)', labelOffset);
+            panelGroups.left = createPanelGroup(w, h, thickness, 0xdd9955, `左面\n${w.toFixed(1)}×${h.toFixed(1)} cm²`, 'rgba(230,130,50,0.9)', labelOffset);
+
+            Object.values(panelGroups).forEach(g => {
+                if (g && mainGroup) mainGroup.add(g);
+            });
+        }
+
+        function getSolidTargets(l, w, h) {
+            const halfL = l / 2, halfW = w / 2, halfH = h / 2;
+            return {
+                front: { position: new THREE.Vector3(0, 0, halfW), rotation: new THREE.Euler(0, 0, 0) },
+                back: { position: new THREE.Vector3(0, 0, -halfW), rotation: new THREE.Euler(0, Math.PI, 0) },
+                top: { position: new THREE.Vector3(0, halfH, 0), rotation: new THREE.Euler(-Math.PI / 2, 0, 0) },
+                bottom: { position: new THREE.Vector3(0, -halfH, 0), rotation: new THREE.Euler(Math.PI / 2, 0, 0) },
+                right: { position: new THREE.Vector3(halfL, 0, 0), rotation: new THREE.Euler(0, Math.PI / 2, 0) },
+                left: { position: new THREE.Vector3(-halfL, 0, 0), rotation: new THREE.Euler(0, -Math.PI / 2, 0) }
+            };
+        }
+
+        function getUnfoldTargets(l, w, h) {
+            const gap = 0.2, unfoldY = -1.2;
+            const frontHalfZ = h / 2, topHalfZ = w / 2, bottomHalfZ = w / 2;
+            const leftHalfX = w / 2, rightHalfX = w / 2;
+            const topZ = frontHalfZ + gap + topHalfZ;
+            const bottomZ = -frontHalfZ - gap - bottomHalfZ;
+            const leftX = -l / 2 - gap - leftHalfX;
+            const rightX = l / 2 + gap + rightHalfX;
+            const backX = rightX + rightHalfX + gap + l / 2;
+            const flatRotation = new THREE.Euler(-Math.PI / 2, 0, 0);
+            return {
+                front: { position: new THREE.Vector3(0, unfoldY, 0), rotation: flatRotation.clone() },
+                back: { position: new THREE.Vector3(backX, unfoldY, 0), rotation: flatRotation.clone() },
+                top: { position: new THREE.Vector3(0, unfoldY, topZ), rotation: flatRotation.clone() },
+                bottom: { position: new THREE.Vector3(0, unfoldY, bottomZ), rotation: flatRotation.clone() },
+                right: { position: new THREE.Vector3(rightX, unfoldY, 0), rotation: flatRotation.clone() },
+                left: { position: new THREE.Vector3(leftX, unfoldY, 0), rotation: flatRotation.clone() }
+            };
+        }
+
+        function setPanelsToTargets(targets) {
+            Object.keys(targets).forEach(key => {
+                const panel = panelGroups[key];
+                const target = targets[key];
+                if (panel && target) {
+                    panel.position.copy(target.position);
+                    panel.quaternion.setFromEuler(target.rotation);
+                }
+            });
+        }
+
+        function createGhostBox(l, w, h) {
+            if (ghostBox) {
+                if (ghostBox.geometry) ghostBox.geometry.dispose();
+                if (ghostBox.material) ghostBox.material.dispose();
+                scene.remove(ghostBox);
+                ghostBox = null;
+            }
+            const geo = new THREE.BoxGeometry(l, h, w);
+            const mat = new THREE.MeshStandardMaterial({
+                color: 0xe5d5b0, transparent: true, opacity: 0.2, side: THREE.DoubleSide,
+                depthWrite: false, roughness: 0.7, metalness: 0.05
+            });
+            ghostBox = new THREE.Mesh(geo, mat);
+            ghostBox.renderOrder = 1;
+            ghostBox.castShadow = false;
+            ghostBox.receiveShadow = true;
+            scene.add(ghostBox);
+
+            const edgesGeo = new THREE.EdgesGeometry(geo);
+            const edgeMat = new THREE.LineBasicMaterial({ color: 0xd49c3f, transparent: true, opacity: 0.5 });
+            const wireframe = new THREE.LineSegments(edgesGeo, edgeMat);
+            wireframe.renderOrder = 2;
+            ghostBox.add(wireframe);
+            ghostBox.userData = { wireframe, edgesGeo, edgeMat };
+        }
+
+        function rebuildModel(animate = false) {
+            const dims = getDimensions();
+            if (!dims) return;
+            const { l, w, h } = dims;
+            updateFormulaSteps(l, w, h);
+            clearAllLabels();
+            if (mainGroup) {
+                mainGroup.traverse((obj) => {
+                    if (obj.isMesh) {
+                        if (obj.geometry && !obj.geometry._shared) obj.geometry.dispose();
+                        if (obj.material) {
+                            if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+                            else obj.material.dispose();
+                        }
+                    }
+                    if (obj.isLineSegments) {
+                        if (obj.geometry) obj.geometry.dispose();
+                        if (obj.material) obj.material.dispose();
+                    }
+                });
+                scene.remove(mainGroup);
+                mainGroup = null;
+            }
+            Object.keys(panelGroups).forEach(k => { panelGroups[k] = null; });
+            allLabels = [];
+            mainGroup = new THREE.Group();
+            scene.add(mainGroup);
+            buildAllPanels(l, w, h);
+            createGhostBox(l, w, h);
+            if (ghostBox && currentMode === 'unfold') {
+                ghostBox.material.opacity = 0;
+                ghostBox.visible = false;
+            } else if (ghostBox && currentMode === 'solid') {
+                ghostBox.material.opacity = 0.2;
+                ghostBox.visible = true;
+            }
+            if (currentMode === 'solid') {
+                setPanelsToTargets(getSolidTargets(l, w, h));
+                toggleModeBtn.textContent = '🔲 展开图模式';
+                toggleModeBtn.classList.remove('active');
+            } else {
+                setPanelsToTargets(getUnfoldTargets(l, w, h));
+                toggleModeBtn.textContent = '📦 立体模式';
+                toggleModeBtn.classList.add('active');
+            }
+        }
+
+        function toggleMode() {
+            const dims = getDimensions();
+            if (!dims) return;
+            if (animationData) finishAnimation();
+            if (currentMode === 'solid') {
+                currentMode = 'unfold';
+                toggleModeBtn.textContent = '📦 立体模式';
+                toggleModeBtn.classList.add('active');
+                camera.position.set(6, 5.5, 10);
+                controls.target.set(0, -1.2, 0);
+                controls.update();
+            } else {
+                currentMode = 'solid';
+                toggleModeBtn.textContent = '🔲 展开图模式';
+                toggleModeBtn.classList.remove('active');
+                camera.position.set(7, 5, 9);
+                controls.target.set(0, 0, 0);
+                controls.update();
+            }
+            rebuildModel(true);
+        }
+
+        function resetToDefault() {
+            if (animationData) finishAnimation();
+            lengthInput.value = 6;
+            widthInput.value = 5;
+            heightInput.value = 4;
+            if (currentMode !== 'solid') {
+                currentMode = 'solid';
+                toggleModeBtn.textContent = '🔲 展开图模式';
+                toggleModeBtn.classList.remove('active');
+            }
+            camera.position.set(7, 5, 9);
+            controls.target.set(0, 0, 0);
+            controls.update();
+            rebuildModel(false);
+            setCollapsedState(true);
+        }
+
+        lengthInput.addEventListener('input', () => rebuildModel(false));
+        widthInput.addEventListener('input', () => rebuildModel(false));
+        heightInput.addEventListener('input', () => rebuildModel(false));
+        cubeBtn.addEventListener('click', () => {
+            const dims = getDimensions();
+            if (!dims) return;
+            const avg = (dims.l + dims.w + dims.h) / 3;
+            const side = Math.min(8, Math.max(2, Math.round(avg * 2) / 2));
+            lengthInput.value = side;
+            widthInput.value = side;
+            heightInput.value = side;
+            rebuildModel(false);
+        });
+        toggleModeBtn.addEventListener('click', toggleMode);
+        resetBtn.addEventListener('click', resetToDefault);
+
+        function animate(timestamp) {
+            requestAnimationFrame(animate);
+            if (animationData) {
+                const elapsed = timestamp - animationData.startTime;
+                let t = Math.min(elapsed / animationData.duration, 1.0);
+                t = easeInOutCubic(t);
+                animationData.panels.forEach(p => {
+                    p.group.position.lerpVectors(p.startPos, p.endPos, t);
+                    p.group.quaternion.slerpQuaternions(p.startQuat, p.endQuat, t);
+                });
+                if (ghostBox && animationData.ghostStartOpacity !== undefined) {
+                    const opacity = animationData.ghostStartOpacity + (animationData.ghostEndOpacity - animationData.ghostStartOpacity) * t;
+                    ghostBox.material.opacity = opacity;
+                    ghostBox.visible = opacity > 0.005;
+                }
+                if (t >= 1.0) {
+                    animationData.panels.forEach(p => {
+                        p.group.position.copy(p.endPos);
+                        p.group.quaternion.copy(p.endQuat);
+                    });
+                    if (ghostBox && animationData.ghostEndOpacity !== undefined) {
+                        ghostBox.material.opacity = animationData.ghostEndOpacity;
+                        ghostBox.visible = animationData.ghostEndOpacity > 0.005;
+                    }
+                    const onComplete = animationData.onComplete;
+                    animationData = null;
+                    if (onComplete) onComplete();
+                }
+            }
+            controls.update();
+            renderer.render(scene, camera);
+            labelRenderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            const newW = container.clientWidth;
+            const newH = container.clientHeight;
+            camera.aspect = newW / newH;
+            camera.updateProjectionMatrix();
+            renderer.setSize(newW, newH);
+            labelRenderer.setSize(newW, newH);
+        });
+
+        rebuildModel(false);
+        setCollapsedState(true);
+        requestAnimationFrame(animate);
+    </script>
+</body>
+</html>
